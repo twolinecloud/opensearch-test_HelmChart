@@ -1,0 +1,19 @@
+opensearch:
+  name: opensearch-service-1-iqdvk3gdgl
+  image:
+    url: registry.turacocloud.com/turaco-common/opensearchproject/opensearch:3.10.1
+  replicas: 1
+  port: 9200
+  java_opts: -Xms1g -Xmx1g
+  resources:
+    requests:
+      memory: -@requestMemory@-
+      cpu: -@requestCpu@-
+    limits:
+      memory: -@limitsMemory@-
+      cpu: -@limitsCpu@-
+  storage:
+    pvcSize: 5Gi
+    accessMode: ReadWriteOnce
+    className: -@storageClass@-
+namespace: -@namespace@-

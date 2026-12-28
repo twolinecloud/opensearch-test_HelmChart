@@ -1,0 +1,155 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.opensearch.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+    app: {{ .Values.opensearch.name }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.opensearch.port }}
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+---
+# 노드끼리 찾는 데 쓴다(discovery.seed_hosts). 준비되기 전에도 서로 보여야 클러스터가 묶인다.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.opensearch.name }}-headless
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+    app: {{ .Values.opensearch.name }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: http
+      port: 9200
+      targetPort: http
+      protocol: TCP
+    - name: transport
+      port: 9300
+      targetPort: transport
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Values.opensearch.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+    app: {{ .Values.opensearch.name }}
+    turaco-app: {{ .Values.opensearch.name }}
+spec:
+  serviceName: {{ .Values.opensearch.name }}-headless
+  replicas: {{ .Values.opensearch.replicas }}
+  # 여러 노드는 서로 보여야 준비되므로 한꺼번에 띄운다
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opensearch
+      app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opensearch
+        app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+        app: {{ .Values.opensearch.name }}
+        turaco-app: {{ .Values.opensearch.name }}
+    spec:
+      securityContext:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsGroup: 1000
+      initContainers:
+        - name: sysctl
+          image: {{ .Values.opensearch.image.url }}
+          # 이미지에 sysctl 이 없어 커널 값을 직접 쓴다
+          command: ['sh', '-c', 'echo 262144 > /proc/sys/vm/max_map_count']
+          securityContext:
+            privileged: true
+            runAsUser: 0
+      containers:
+        - name: opensearch
+          image: {{ .Values.opensearch.image.url }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: node.name
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # 노드 수와 상관없이 첫 노드만 처음 클러스터를 만든다. 나중에 노드를 늘려도 그 클러스터에 합류한다
+            # (1개일 때 single-node 로 띄우면 늘린 노드가 따로 클러스터를 만들어 갈라진다).
+            - name: discovery.seed_hosts
+              value: {{ .Values.opensearch.name }}-headless
+            - name: cluster.initial_cluster_manager_nodes
+              value: {{ .Values.opensearch.name }}-0
+            - name: OPENSEARCH_JAVA_OPTS
+              value: "{{ .Values.opensearch.java_opts }}"
+            - name: DISABLE_SECURITY_PLUGIN
+              value: "true"
+            - name: DISABLE_INSTALL_DEMO_CONFIG
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 9200
+              protocol: TCP
+            - name: transport
+              containerPort: 9300
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /_cluster/health?local=true
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: {{ .Values.opensearch.resources.requests.cpu }}
+              memory: {{ .Values.opensearch.resources.requests.memory }}
+            {{- if and (ne .Values.opensearch.resources.limits.memory "0Mi") (ne .Values.opensearch.resources.limits.memory "0Gi") }}
+            limits:
+              memory: {{ .Values.opensearch.resources.limits.memory }}
+              cpu: {{ .Values.opensearch.resources.limits.cpu }}
+            {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/opensearch/data
+            - name: config
+              mountPath: /usr/share/opensearch/config/opensearch.yml
+              subPath: opensearch.yml
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Values.opensearch.name }}-config
+  # volumeClaimTemplates 는 바꿀 수 없다. StorageClass 는 스테이지가 배포 전에 정한다
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        {{- if .Values.opensearch.storage.className }}
+        storageClassName: {{ .Values.opensearch.storage.className | quote }}
+        {{- end }}
+        accessModes:
+          - {{ .Values.opensearch.storage.accessMode }}
+        resources:
+          requests:
+            storage: {{ .Values.opensearch.storage.pvcSize }}

@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.logstash.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+    app.kubernetes.io/component: {{ .Values.logstash.name }}
+spec:
+  ports:
+  - name: tcp-beats
+    port: {{ .Values.logstash.port }}
+    targetPort: {{ .Values.logstash.port }}
+  selector:
+    app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+    app.kubernetes.io/component: {{ .Values.logstash.name }}

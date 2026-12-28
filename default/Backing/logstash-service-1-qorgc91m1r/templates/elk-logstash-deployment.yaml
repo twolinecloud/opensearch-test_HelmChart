@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.logstash.name }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+    app.kubernetes.io/component: {{ .Values.logstash.name }}
+    app: {{ .Values.logstash.name }}
+spec:
+  replicas: {{ .Values.logstash.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+      app.kubernetes.io/component: {{ .Values.logstash.name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+        app.kubernetes.io/component: {{ .Values.logstash.name }}
+        app: {{ .Values.logstash.name }}
+    spec:
+      containers:
+      - name: logstash
+        image: {{ .Values.logstash.opensearchImage.url }}
+        ports:
+        - name: tcp-beats
+          containerPort: {{ .Values.logstash.port }}
+        env:
+        - name: OPENSEARCH_HOSTS
+          value: http://{{ .Values.logstash.opensearch.name }}:{{ .Values.logstash.opensearch.port
+            }}
+        resources:
+          {{- if and (ne .Values.logstash.resources.limits.memory "0Mi") (ne .Values.logstash.resources.limits.memory
+            "0Gi") }}
+          limits:
+            memory: {{ .Values.logstash.resources.limits.memory }}
+            cpu: {{ .Values.logstash.resources.limits.cpu }}
+          {{- end }}
+          requests:
+            cpu: {{ .Values.logstash.resources.requests.cpu }}
+            memory: {{ .Values.logstash.resources.requests.memory }}
+        volumeMounts:
+        - name: config-volume
+          mountPath: /usr/share/logstash/config
+        - name: pipeline-volume
+          mountPath: /usr/share/logstash/pipeline
+      volumes:
+      - name: config-volume
+        configMap:
+          name: {{ .Values.logstash.name }}-config
+      - name: pipeline-volume
+        configMap:
+          name: {{ .Values.logstash.name }}-pipeline
