@@ -15,5 +15,5 @@ opensearch:
   storage:
     pvcSize: 5Gi
     accessMode: ReadWriteOnce
-    className: 
+    className: tlc-nfs
 namespace: opensearch-test-dev
