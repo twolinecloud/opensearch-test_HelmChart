@@ -7,13 +7,13 @@ opensearch:
   java_opts: -Xms1g -Xmx1g
   resources:
     requests:
-      memory: -@requestMemory@-
-      cpu: -@requestCpu@-
+      memory: 2048Mi
+      cpu: 1
     limits:
-      memory: -@limitsMemory@-
-      cpu: -@limitsCpu@-
+      memory: 0Mi
+      cpu: 0
   storage:
     pvcSize: 5Gi
     accessMode: ReadWriteOnce
-    className: -@storageClass@-
-namespace: -@namespace@-
+    className: 
+namespace: opensearch-test-dev

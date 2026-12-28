@@ -4,11 +4,11 @@ logstash:
     url: registry.turacocloud.com/turaco-common/logstash:8.6.2-amd64
   resources:
     requests:
-      memory: -@requestMemory@-
-      cpu: -@requestCpu@-
+      memory: 1Gi
+      cpu: 1
     limits:
-      memory: -@limitsMemory@-
-      cpu: -@limitsCpu@-
+      memory: 0Gi
+      cpu: 0
   port: 5044
   configmap: config-logstash-service-1-qorgc91m1r
   replicas: 1
@@ -23,4 +23,4 @@ logstash:
   opensearch:
     name: opensearch-service-1-iqdvk3gdgl
     port: 9200
-namespace: -@namespace@-
+namespace: opensearch-test-dev

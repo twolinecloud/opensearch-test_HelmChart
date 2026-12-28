@@ -1,10 +1,10 @@
-namespace: -@namespace@-
+namespace: opensearch-test-dev
 secret:
   name: []
   registry:
     name: regsecret
-    url: -@imageRepoName@-
-    username: -@accessKey@-
-    password: -@secretKey@-
+    url: registry.turacocloud.com/msap_turaco/turaco
+    username: 
+    password: 
     email: info@twolinecloud.com
-pathPrefix: -@pathPrefix@-
+pathPrefix: "/opensearch-test-dev"

@@ -1,4 +1,4 @@
-namespace: -@namespace@-
+namespace: opensearch-test-dev
 filebeat:
   name: filebeat-service-1-h5cphpwg9t
   image:
@@ -8,8 +8,8 @@ filebeat:
     port: 5044
   resources:
     requests:
-      memory: -@requestMemory@-
-      cpu: -@requestCpu@-
+      memory: 500Mi
+      cpu: 0.5
     limits:
-      memory: -@limitsMemory@-
-      cpu: -@limitsCpu@-
+      memory: 0Mi
+      cpu: 0
