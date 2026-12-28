@@ -1,0 +1,26 @@
+logstash:
+  name: logstash-service-1-qorgc91m1r
+  image:
+    url: registry.turacocloud.com/turaco-common/logstash:8.6.2-amd64
+  resources:
+    requests:
+      memory: -@requestMemory@-
+      cpu: -@requestCpu@-
+    limits:
+      memory: -@limitsMemory@-
+      cpu: -@limitsCpu@-
+  port: 5044
+  configmap: config-logstash-service-1-qorgc91m1r
+  replicas: 1
+  elasticsearch:
+    name: 
+    host:
+      master:
+        env:
+          readness_probe_protocol: 
+  opensearchImage:
+    url: registry.turacocloud.com/turaco-common/opensearchproject/logstash-oss-with-opensearch-output-plugin:8.9.0
+  opensearch:
+    name: opensearch-service-1-iqdvk3gdgl
+    port: 9200
+namespace: -@namespace@-

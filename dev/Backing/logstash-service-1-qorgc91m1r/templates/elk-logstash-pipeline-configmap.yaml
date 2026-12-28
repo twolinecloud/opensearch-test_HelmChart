@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.logstash.name }}-pipeline
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: elasticsearch-{{ .Values.logstash.name }}
+    app.kubernetes.io/component: {{ .Values.logstash.name }}
+    app: {{ .Values.logstash.name }}
+data:
+  logstash.conf: |-
+    input {
+      beats {
+        port => {{ .Values.logstash.port }}
+      }
+    }
+    filter {
+      mutate {
+        add_field => {
+          "[@metadata][target_index]" => "turaco_sample"
+        }
+      }
+    }
+    output {
+      opensearch {
+        hosts => [ "${OPENSEARCH_HOSTS}" ]
+        index => "%{[@metadata][target_index]}-%{+YYYY.MM.dd}"
+        # 이 이미지의 opensearch output(2.0.1)에는 OpenSearch 3 용 기본 템플릿이 없어 올리지 않는다
+        manage_template => false
+      }
+    }

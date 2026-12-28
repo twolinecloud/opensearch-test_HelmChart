@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.opensearch.name }}-config
+  namespace: {{ .Values.namespace }}
+  labels:
+    app.kubernetes.io/name: opensearch
+    app.kubernetes.io/instance: {{ .Values.opensearch.name }}
+    app: {{ .Values.opensearch.name }}
+data:
+  opensearch.yml: |-
+    cluster.name: {{ .Values.opensearch.name }}
+    network.host: 0.0.0.0
+    # 보안 플러그인은 끈다(DISABLE_SECURITY_PLUGIN). 인증 없이 클러스터 안에서만 http 로 쓴다.
+    # ---- 여기부터 편집 가능 ----
+    cluster.routing.allocation.disk.threshold_enabled: false

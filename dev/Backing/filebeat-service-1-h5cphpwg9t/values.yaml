@@ -1,0 +1,15 @@
+namespace: -@namespace@-
+filebeat:
+  name: filebeat-service-1-h5cphpwg9t
+  image:
+    url: registry.turacocloud.com/turaco-common/beat/filebeat:8.6.2-amd64
+  output:
+    name: logstash-service-1-qorgc91m1r
+    port: 5044
+  resources:
+    requests:
+      memory: -@requestMemory@-
+      cpu: -@requestCpu@-
+    limits:
+      memory: -@limitsMemory@-
+      cpu: -@limitsCpu@-
